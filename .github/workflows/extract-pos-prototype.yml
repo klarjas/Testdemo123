@@ -1,0 +1,35 @@
+name: Extract POS prototype ZIP
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract prototype files
+        run: |
+          test -f prototype/phsar-pos-settings-prototype.zip
+          mkdir -p /tmp/phsar-pos-settings
+          unzip -q prototype/phsar-pos-settings-prototype.zip -d /tmp/phsar-pos-settings
+          ROOT="$(find /tmp/phsar-pos-settings -mindepth 1 -maxdepth 1 -type d | head -n 1)"
+          test -n "$ROOT"
+          cp -R "$ROOT"/. prototype/
+
+      - name: Commit extracted files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add prototype/
+          if git diff --cached --quiet; then
+            echo "No extracted changes to commit."
+            exit 0
+          fi
+          git commit -m "Extract POS settings prototype files"
+          git push
