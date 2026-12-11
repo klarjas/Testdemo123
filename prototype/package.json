@@ -1,0 +1,7 @@
+{
+  "name": "phsar-pos-settings-prototype",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Independent interactive UI/UX prototype for Phsar POS Settings redesign"
+}

@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Phsar POS — Settings Redesign Prototype</title>
+    <link rel="stylesheet" href="src/styles/tokens.css" />
+    <link rel="stylesheet" href="src/styles/base.css" />
+    <link rel="stylesheet" href="src/styles/layout.css" />
+    <link rel="stylesheet" href="src/styles/components.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="topbar__inner">
+          <div class="topbar__brand">
+            <span class="topbar__badge" aria-hidden="true">P</span>
+            <div class="topbar__title-group">
+              <h1 class="topbar__title">Phsar POS Settings</h1>
+              <p class="topbar__subtitle">Interactive UI Prototype • Local Sandbox</p>
+            </div>
+          </div>
+
+          <div class="topbar__controls">
+            <div class="viewport-switch" role="group" aria-label="Viewport preview mode">
+              <button
+                type="button"
+                id="viewport-desktop-btn"
+                class="viewport-switch__btn is-active"
+                aria-pressed="true"
+              >
+                Desktop
+              </button>
+              <button
+                type="button"
+                id="viewport-mobile-btn"
+                class="viewport-switch__btn"
+                aria-pressed="false"
+              >
+                Mobile
+              </button>
+            </div>
+
+            <button
+              type="button"
+              id="reset-demo-btn"
+              class="btn btn--secondary btn--sm"
+            >
+              Reset Demo
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main class="stage">
+        <div id="workspace" class="workspace" data-mobile-tab="settings">
+          <div class="mobile-view-tabs" role="tablist" aria-label="Mobile view switcher">
+            <button
+              type="button"
+              id="mobile-tab-settings"
+              class="mobile-view-tabs__btn is-active"
+              role="tab"
+            >
+              Settings
+            </button>
+            <button
+              type="button"
+              id="mobile-tab-preview"
+              class="mobile-view-tabs__btn"
+              role="tab"
+            >
+              Live POS Preview
+            </button>
+          </div>
+
+          <div class="workspace__grid">
+            <div id="settings-column" class="settings-column"></div>
+            <div id="preview-column" class="preview-column"></div>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <!-- Accessible Slide-Over / Bottom-Sheet Drawer -->
+    <div id="drawer-backdrop" class="drawer-backdrop"></div>
+    <aside
+      id="drawer"
+      class="drawer"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="drawer-title"
+      aria-hidden="true"
+    ></aside>
+
+    <!-- Toast Notifications -->
+    <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+    <script type="module" src="src/main.js"></script>
+  </body>
+</html>
