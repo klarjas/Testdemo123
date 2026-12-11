@@ -1,7 +1,18 @@
-name: Extract POS prototype ZIP
+name: Extract ZIP package
 
 on:
   workflow_dispatch:
+    inputs:
+      zip_file:
+        description: "ZIP file path inside prototype/ (example: prototype/my-website.zip)"
+        required: true
+        default: "prototype/phsar-pos-settings-prototype.zip"
+        type: string
+      destination:
+        description: "Output folder (example: prototype/extracted/my-website)"
+        required: true
+        default: "prototype/extracted/phsar-pos-settings-prototype"
+        type: string
 
 permissions:
   contents: write
@@ -13,23 +24,70 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Extract prototype files
+      - name: Validate inputs and extract ZIP
+        env:
+          ZIP_FILE: ${{ inputs.zip_file }}
+          DESTINATION: ${{ inputs.destination }}
         run: |
-          test -f prototype/phsar-pos-settings-prototype.zip
-          mkdir -p /tmp/phsar-pos-settings
-          unzip -q prototype/phsar-pos-settings-prototype.zip -d /tmp/phsar-pos-settings
-          ROOT="$(find /tmp/phsar-pos-settings -mindepth 1 -maxdepth 1 -type d | head -n 1)"
-          test -n "$ROOT"
-          cp -R "$ROOT"/. prototype/
+          set -euo pipefail
+          [[ "$ZIP_FILE" == prototype/*.zip ]] || { echo "ZIP must be a .zip file inside prototype/"; exit 1; }
+          [[ "$ZIP_FILE" != *".."* ]] || { echo "Invalid ZIP path"; exit 1; }
+          [[ "$DESTINATION" == prototype/extracted/* ]] || { echo "Destination must be inside prototype/extracted/"; exit 1; }
+          [[ "$DESTINATION" != *".."* ]] || { echo "Invalid destination path"; exit 1; }
+          test -f "$ZIP_FILE"
+
+          python3 - <<'PY'
+          import os
+          import shutil
+          import zipfile
+          from pathlib import Path
+
+          archive = Path(os.environ["ZIP_FILE"])
+          destination = Path(os.environ["DESTINATION"])
+          temp = Path("/tmp/zip-package")
+          shutil.rmtree(temp, ignore_errors=True)
+          temp.mkdir(parents=True)
+
+          with zipfile.ZipFile(archive) as zf:
+              for info in zf.infolist():
+                  target = (temp / info.filename).resolve()
+                  if not target.is_relative_to(temp.resolve()):
+                      raise SystemExit(f"Unsafe ZIP entry: {info.filename}")
+                  if info.is_dir():
+                      target.mkdir(parents=True, exist_ok=True)
+                  else:
+                      target.parent.mkdir(parents=True, exist_ok=True)
+                      with zf.open(info) as source, target.open("wb") as output:
+                          shutil.copyfileobj(source, output)
+
+          entries = list(temp.iterdir())
+          source = entries[0] if len(entries) == 1 and entries[0].is_dir() else temp
+
+          destination.mkdir(parents=True, exist_ok=True)
+          for item in source.iterdir():
+              target = destination / item.name
+              if target.exists():
+                  if target.is_dir():
+                      shutil.rmtree(target)
+                  else:
+                      target.unlink()
+              if item.is_dir():
+                  shutil.copytree(item, target)
+              else:
+                  shutil.copy2(item, target)
+
+          print(f"Extracted {archive} into {destination}")
+          PY
 
       - name: Commit extracted files
         run: |
+          set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add prototype/
+          git add --all "${{ inputs.destination }}"
           if git diff --cached --quiet; then
             echo "No extracted changes to commit."
             exit 0
           fi
-          git commit -m "Extract POS settings prototype files"
+          git commit -m "Extract ZIP package into ${{ inputs.destination }}"
           git push
