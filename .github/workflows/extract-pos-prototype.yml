@@ -80,14 +80,16 @@ jobs:
           PY
 
       - name: Commit extracted files
+        env:
+          DESTINATION: ${{ inputs.destination }}
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add --all "${{ inputs.destination }}"
+          git add --all "$DESTINATION"
           if git diff --cached --quiet; then
             echo "No extracted changes to commit."
             exit 0
           fi
-          git commit -m "Extract ZIP package into ${{ inputs.destination }}"
+          git commit -m "Extract ZIP package into $DESTINATION"
           git push
